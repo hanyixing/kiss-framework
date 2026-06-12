@@ -152,6 +152,60 @@ class ServiceName {
 - `./bld clean` - Clean build artifacts
 - `./bld javadoc` - Generate JavaDoc documentation
 
+## Build System & Configuration Management
+
+### Dependency Version Management
+Kiss ships four build tools at the repo root: the canonical custom **`bld`** (driven by
+`src/main/precompiled/Tasks.java`), Ant (`build.xml`), Maven (`pom.xml`), and Gradle
+(`build.gradle`). To keep them from drifting apart:
+
+- **`Tasks.java` (`buildForeignDependencies`) is the single source of truth for third-party
+  dependency versions.** `pom.xml` and `build.gradle` MUST match it. When a version changes in
+  `Tasks.java`, update the corresponding constant in `build.gradle`'s `ext { }` block and the
+  matching `<*.version>` property in `pom.xml`'s `<properties>` block.
+- **`pom.xml` and `build.gradle` centralize every dependency version in one place** (Maven
+  `<properties>`; Gradle `ext { }`). Never inline a literal `<version>` or
+  `"group:artifact:1.2.3"` — reference the property/constant so a bump is a single edit.
+- **Shared local jar paths** (the `libs/commons-*.jar` filenames) are defined exactly once per
+  tool: a shell/batch variable (`COMMONS_CP` in `bld`/`bld.cmd`), Ant properties
+  (`commons.*.jar` in `build.xml`), and Maven properties (`commons.*.jar` in `pom.xml`). Do not
+  repeat the filenames inline.
+- **Project version** lives in the root **`version.properties`** (`version`, `name`, `vendor`).
+  `build.gradle` reads it directly; `pom.xml` `<version>` and the `Tasks.java` `kissVersion`
+  constant mirror it (those tools cannot read the file without extra plugins).
+- **Java level is 17** across all tools (`pom.xml` source/target 17; Gradle
+  `JavaVersion.VERSION_17`; `build-dist` enforces Java 17 at runtime).
+
+### Build Artifact Metadata
+Deployable artifacts are stamped with version and build metadata so deployments are traceable
+and easy to roll back. The manifest carries `Implementation-Title`, `Implementation-Version`,
+`Implementation-Vendor`, `Build-Timestamp` (`yyyy-MM-dd HH:mm:ss`), and `Build-Jdk`:
+- **`bld`/`Tasks.java`** — `buildSystem()` writes these into the WAR's `META-INF/MANIFEST.MF`.
+- **Maven** — `maven-jar-plugin` (`addDefaultImplementationEntries` + `manifestEntries`).
+- **Gradle** — the `jar { manifest { attributes(...) } }` block.
+
+### Environment Configuration (dev / test / prod)
+The framework reads **exactly one** config file at runtime: `src/main/backend/application.ini`.
+There is no profile/suffix auto-loading. Environment separation is therefore a **deploy-time
+template-selection** convention:
+
+- `application.ini` — the active file actually read at runtime (dev defaults live here).
+- `application-dev.ini` — local SQLite, small connection pool, `DatabaseDebugStackTraces = true`.
+- `application-test.ini` — isolated SQLite test DB, modest pool, short timeouts for CI.
+- `application-prod.ini` — **placeholders only, never real secrets**; C3P0 connection-pool
+  tuning uncommented and optimized for sustained high-concurrency load
+  (`DatabaseMaxPoolSize = 100`, raised `MaxWorkerThreads`, `DatabaseDebugStackTraces = false`).
+
+Select a profile when packaging:
+```
+./build-dist <name> <env>      # env = dev | test | prod
+```
+`build-dist` copies `application-<env>.ini` over the deployed
+`tomcat/webapps/ROOT/WEB-INF/backend/application.ini`. Operator-filled copies holding real
+secrets must be named `application-local.ini` or `application-*.local.ini` (both git-ignored);
+the committed templates carry placeholders only, and every secret is read at runtime via
+`MainServlet.getEnvironment()`.
+
 ## Documentation System
 
 The Kiss framework has three primary documentation vehicles:
@@ -234,9 +288,9 @@ All compiled classes go to `work/exploded/WEB-INF/classes/`
 ## Key Libraries
 
 ### Backend Dependencies
-- Groovy 4.0.26 - Dynamic language support
-- C3P0 0.11.2 - Database connection pooling
-- Log4j 2.25.3 - Logging framework (log4j 2.x API)
+- Groovy 4.0.28 - Dynamic language support
+- C3P0 0.12.0 - Database connection pooling
+- Log4j 2.25.4 - Logging framework (log4j 2.x API)
 - PDFBox 3.0.5 - PDF generation
 - Database drivers for PostgreSQL, MySQL, SQLite, MS SQL, Oracle
 
@@ -909,8 +963,8 @@ Configurator.setLevel(logger, Level.INFO);
 
 ### Log4j JARs
 The framework includes:
-- `log4j-api-2.25.3.jar` - Log4j 2.x API
-- `log4j-core-2.25.3.jar` - Log4j 2.x implementation
+- `log4j-api-2.25.4.jar` - Log4j 2.x API
+- `log4j-core-2.25.4.jar` - Log4j 2.x implementation
 
 **Note:** Do NOT use the old log4j 1.x API (`org.apache.log4j.*`) or Java util logging (`java.util.logging.*`).
 
@@ -1161,4 +1215,4 @@ None currently documented.
 
 ---
 
-*Last Updated: 2026-06-03*
+*Last Updated: 2026-06-12*

@@ -8,13 +8,31 @@
 set -e
 
 if [ -z "$1" ]; then
-    echo "Usage: ./build-dist <name>"
-    echo "Example: ./build-dist MyApp"
+    echo "Usage: ./build-dist <name> [env]"
+    echo "  <name>  base name for the distribution archive"
+    echo "  [env]   optional deploy environment: dev | test | prod"
+    echo "          when given, src/main/backend/application-<env>.ini is"
+    echo "          installed as the active application.ini in the package"
+    echo "Example: ./build-dist MyApp prod"
     exit 1
 fi
 
 NAME="$1"
 DIST="work/$NAME"
+ENV="$2"
+
+# Validate the optional environment selector and locate its config template.
+if [ -n "$ENV" ]; then
+    if [ "$ENV" != "dev" ] && [ "$ENV" != "test" ] && [ "$ENV" != "prod" ]; then
+        echo "Error: invalid env '$ENV' (expected: dev, test, or prod)."
+        exit 1
+    fi
+    ENV_INI="src/main/backend/application-$ENV.ini"
+    if [ ! -f "$ENV_INI" ]; then
+        echo "Error: $ENV_INI not found."
+        exit 1
+    fi
+fi
 
 # Ensure the app has been deployed to Tomcat
 if [ ! -d "tomcat/webapps/ROOT/WEB-INF" ]; then
@@ -51,6 +69,19 @@ rm -rf "$DIST/tomcat/work/"*
 rm -f "$DIST/tomcat/bin/debug"
 rm -f "$DIST/tomcat/bin/debug.cmd"
 rm -f "$DIST/tomcat/bin/stopdebug.cmd"
+
+# Install the environment-specific configuration over the deployed
+# application.ini, if an env was requested.
+if [ -n "$ENV" ]; then
+    DEPLOY_INI="$DIST/tomcat/webapps/ROOT/WEB-INF/backend/application.ini"
+    if [ ! -d "$(dirname "$DEPLOY_INI")" ]; then
+        echo "Error: deployed backend directory not found at $(dirname "$DEPLOY_INI")."
+        echo "Run './bld build' and deploy before building a '$ENV' distribution."
+        exit 1
+    fi
+    echo "Installing '$ENV' configuration (application-$ENV.ini)..."
+    cp "$ENV_INI" "$DEPLOY_INI"
+fi
 
 # Create start script for Linux/macOS
 cat > "$DIST/start.sh" << 'SCRIPT'

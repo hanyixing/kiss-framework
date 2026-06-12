@@ -6,6 +6,10 @@ set CLASS1=work\exploded\WEB-INF\classes\Tasks.class
 set SRC2=src\main\core\org\kissweb\BuildUtils.java
 set CLASS2=work\exploded\WEB-INF\classes\org\kissweb\BuildUtils.class
 
+rem Shared third-party jars (single definition point; keep in sync with libs\,
+rem pom.xml, build.xml, and bld).
+set COMMONS_CP=libs\commons-compress-1.27.1.jar;libs\commons-io-2.16.1.jar;libs\commons-lang3-3.18.0.jar
+
 rem Compare timestamps
 set BUILD=false
 for %%F in ("%SRC1%") do set SRC1_TIME=%%~tF
@@ -21,7 +25,7 @@ if "%BUILD%"=="true" (
     if not exist work\exploded\WEB-INF\classes (
         mkdir work\exploded\WEB-INF\classes
     )
-    javac -cp "libs\commons-compress-1.27.1.jar;libs\commons-io-2.16.1.jar;libs\commons-lang3-3.18.0.jar" %SRC1% %SRC2% -d work\exploded\WEB-INF\classes
+    javac -cp "%COMMONS_CP%" %SRC1% %SRC2% -d work\exploded\WEB-INF\classes
 )
 
-java -cp "work\exploded\WEB-INF\classes;libs\commons-compress-1.27.1.jar;libs\commons-io-2.16.1.jar;libs\commons-lang3-3.18.0.jar" -Dsun.security.pkcs11.enable-solaris=false Tasks %*
+java -cp "work\exploded\WEB-INF\classes;%COMMONS_CP%" -Dsun.security.pkcs11.enable-solaris=false Tasks %*

@@ -35,6 +35,12 @@ src/main/backend/oauth.db-wal
 src/main/backend/oauth.db-shm
 src/main/backend/oauth.ini
 src/main/backend/oauth.ini.tmp
+
+# Operator-filled configuration variants holding real secrets.  The tracked
+# templates (application.ini and application-dev/test/prod.ini) carry only
+# placeholders; a filled-in local copy must never be committed.
+src/main/backend/application-local.ini
+src/main/backend/application-*.local.ini
 .mcp.json
 
 

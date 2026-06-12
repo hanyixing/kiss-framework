@@ -8,15 +8,21 @@
   
   <!-- Use Ant's built-in property for the Java executable -->
   <property name="java.executable" value="${java.home}${file.separator}bin${file.separator}java"/>
+
+  <!-- Shared third-party jar paths.  Single definition point so an upgrade is
+       one edit here instead of ~17 across the task classpaths below.  Keep in
+       sync with libs/, pom.xml, bld, and bld.cmd. -->
+  <property name="commons.compress.jar" value="libs/commons-compress-1.27.1.jar"/>
+  <property name="commons.io.jar" value="libs/commons-io-2.16.1.jar"/>
+  <property name="commons.lang3.jar" value="libs/commons-lang3-3.18.0.jar"/>
+  <property name="task.classpath" value="work/exploded/WEB-INF/classes:${commons.compress.jar}:${commons.io.jar}:${commons.lang3.jar}"/>
   
   <target name="builder">
     <mkdir dir="work/exploded/WEB-INF/classes"/>
     <path id="compile.classpath">
-      <fileset dir="libs">
-        <include name="commons-compress-1.27.1.jar"/>
-        <include name="commons-io-2.16.1.jar"/>
-        <include name="commons-lang3-3.18.0.jar"/>
-      </fileset>
+      <pathelement location="${commons.compress.jar}"/>
+      <pathelement location="${commons.io.jar}"/>
+      <pathelement location="${commons.lang3.jar}"/>
     </path>
     <javac classpathref="compile.classpath"
            includeantruntime="false"
@@ -38,7 +44,7 @@
   <target name="list-tasks" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -47,7 +53,7 @@
   <target name="start-backend" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -56,7 +62,7 @@
   <target name="stop-backend" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -65,7 +71,7 @@
   <target name="start-frontend" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -74,7 +80,7 @@
   <target name="stop-frontend" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -83,7 +89,7 @@
   <target name="build" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -92,7 +98,7 @@
   <target name="war" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -101,7 +107,7 @@
   <target name="clean" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -110,7 +116,7 @@
   <target name="realclean" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -119,7 +125,7 @@
   <target name="ideclean" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -128,7 +134,7 @@
   <target name="jar" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -137,7 +143,7 @@
   <target name="javadoc" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -146,7 +152,7 @@
   <target name="kisscmd" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -155,7 +161,7 @@
   <target name="KissGP" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -164,7 +170,7 @@
   <target name="libs" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -173,7 +179,7 @@
   <target name="setup-tomcat" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>
@@ -182,7 +188,7 @@
   <target name="unit-tests" depends="builder">
     <exec executable="${java.executable}">
       <arg value="-cp"/>
-      <arg value="work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar"/>
+      <arg value="${task.classpath}"/>
       <arg value="Tasks"/>
       <arg value="${ant.project.invoked-targets}"/>
     </exec>

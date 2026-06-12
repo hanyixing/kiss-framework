@@ -38,6 +38,7 @@ import static org.kissweb.BuildUtils.*;
 public class Tasks {
 
     // Things that change semi-often
+    final static String kissVersion = "1.0";    // mirrors version.properties (single source of truth)
     final static String groovyVer = "4.0.28";
     final static String postgresqlVer = "42.7.11";
     final static String tomcatVer = "11.0.12";
@@ -323,7 +324,17 @@ public class Tasks {
     public static void buildSystem() {
         libs();
         copyTree("src/main/frontend", explodedDir);
-        writeToFile(explodedDir + "/META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n");
+        // Stamp the deployable artifact with version and build metadata so each
+        // deployment is traceable and easy to roll back.
+        String buildTimestamp = java.time.ZonedDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        writeToFile(explodedDir + "/META-INF/MANIFEST.MF",
+                "Manifest-Version: 1.0\n" +
+                "Implementation-Title: Kiss Web Development Framework\n" +
+                "Implementation-Version: " + kissVersion + "\n" +
+                "Implementation-Vendor: kissweb.org\n" +
+                "Build-Timestamp: " + buildTimestamp + "\n" +
+                "Build-Jdk: " + System.getProperty("java.version") + "\n");
         // Exclude oauth.db (and SQLite's transactional sidecar files) ---
         // these are the runtime persistence files for the OAuth
         // authorization server.  They only exist in the deployed
