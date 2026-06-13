@@ -234,16 +234,69 @@ All compiled classes go to `work/exploded/WEB-INF/classes/`
 ## Key Libraries
 
 ### Backend Dependencies
-- Groovy 4.0.26 - Dynamic language support
-- C3P0 0.11.2 - Database connection pooling
-- Log4j 2.25.3 - Logging framework (log4j 2.x API)
+- Groovy 4.0.28 - Dynamic language support
+- C3P0 0.12.0 - Database connection pooling
+- Log4j 2.25.4 - Logging framework (log4j 2.x API)
 - PDFBox 3.0.5 - PDF generation
 - Database drivers for PostgreSQL, MySQL, SQLite, MS SQL, Oracle
+
+(Versions are declared once in `dependencies.properties` — see **Dependency Version Management** below.)
 
 ### Frontend Dependencies
 - jQuery 3.6.3 - DOM manipulation
 - AG-Grid Community - Data grid component
 - CKEditor - Rich text editor
+
+## Dependency Version Management
+
+All shared third-party dependency versions are declared **once**, in
+`dependencies.properties` at the project root. That file is the single source of
+truth consumed by all three build configurations the framework ships:
+
+- **bld** (`src/main/precompiled/Tasks.java`) reads it at runtime, so every jar
+  download URL is derived from it.
+- **Gradle** (`build.gradle`) loads it at configuration time and references those
+  values for every dependency.
+- **Maven** (`pom.xml`) cannot read an external file for `<dependency>` versions
+  (they are resolved during model building, before any plugin runs). Maven
+  therefore mirrors the values in its `<properties>` block, and those **must be
+  kept equal** to `dependencies.properties` by hand.
+
+### Consistency enforcement
+
+The `check-deps` task verifies that Maven, Gradle, and bld all agree:
+
+```
+./bld check-deps
+```
+
+It exits non-zero if any of these drift from `dependencies.properties`:
+- a `<xxx.version>` property in `pom.xml`;
+- the bootstrap jar filenames hard-coded in `bld`, `bld.cmd`, `build.xml`, and
+  `pom.xml` (these run `javac` before any Java executes, so they cannot read the
+  file);
+- the loader wiring in `build.gradle`.
+
+Stale jars already present in `libs/` are reported as warnings only.
+
+`check-deps` runs automatically (1) before every build — it is the first step of
+the `libs` task, which gates all build paths — and (2) in CI on every push and
+pull request, via `.github/workflows/dependency-check.yml`.
+
+### Upgrade process
+
+1. Edit the version in `dependencies.properties` (the only place a human edits a
+   version).
+2. Update the matching `<xxx.version>` entry in `pom.xml`'s `<properties>` block
+   so it equals the new value (Maven limitation, above).
+3. Run `./bld check-deps` to confirm all three tools agree.
+4. Run `./bld realclean libs` to re-download jars at the new version.
+5. Commit `dependencies.properties` together with the `pom.xml` change.
+
+The bootstrap jars (`commons-compress`, `commons-io`, `commons-lang3`) are
+committed under `libs/`, and their versions are also embedded in the build
+scripts' `javac` classpaths; when bumping one of those, update those filenames
+too — `check-deps` reports exactly which files to fix.
 
 ## Authentication & Security
 
@@ -909,8 +962,8 @@ Configurator.setLevel(logger, Level.INFO);
 
 ### Log4j JARs
 The framework includes:
-- `log4j-api-2.25.3.jar` - Log4j 2.x API
-- `log4j-core-2.25.3.jar` - Log4j 2.x implementation
+- `log4j-api-2.25.4.jar` - Log4j 2.x API
+- `log4j-core-2.25.4.jar` - Log4j 2.x implementation
 
 **Note:** Do NOT use the old log4j 1.x API (`org.apache.log4j.*`) or Java util logging (`java.util.logging.*`).
 
@@ -1161,4 +1214,4 @@ None currently documented.
 
 ---
 
-*Last Updated: 2026-06-03*
+*Last Updated: 2026-06-13*

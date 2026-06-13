@@ -37,11 +37,22 @@ import static org.kissweb.BuildUtils.*;
  */
 public class Tasks {
 
-    // Things that change semi-often
-    final static String groovyVer = "4.0.28";
-    final static String postgresqlVer = "42.7.11";
-    final static String tomcatVer = "11.0.12";
     final static String LIBS = "libs";  // compile time location
+
+    /**
+     * Single source of truth for all shared dependency versions, loaded once
+     * at class-load time from {@code dependencies.properties} at the project
+     * root.  Gradle reads the same file via {@code ext}; Maven mirrors it in
+     * its {@code <properties>} block (Maven cannot read an external file for
+     * {@code <dependency>} versions).  The {@link #checkDeps()} task verifies
+     * all three build tools stay in lockstep.
+     */
+    private static final java.util.Properties DEPS = loadDeps();
+
+    // Things that change semi-often -- now sourced from dependencies.properties
+    final static String groovyVer = dep("groovy.version");
+    final static String postgresqlVer = dep("postgresql.version");
+    final static String tomcatVer = dep("tomcat.version");
     final static ForeignDependencies foreignLibs = buildForeignDependencies();
     final static LocalDependencies localLibs = buildLocalDependencies();
     final static String tomcatTarFile = "apache-tomcat-" + tomcatVer + ".tar.gz";
@@ -193,6 +204,7 @@ public class Tasks {
         println("libs                     download foreign jar files");
         println("setup-tomcat             set up tomcat");
         println("unit-tests               build the system for unit testing (KissUnitTest.jar)");
+        println("check-deps               verify dependency versions agree across Maven/Gradle/bld");
         println("");
         println("Options (any position):");
         println("  -dp PORT, --debug-port=PORT       JDWP debug port (default 9000)");
@@ -240,6 +252,7 @@ public class Tasks {
      * Download needed foreign libraries
      */
     public static void libs() {
+        checkDeps();
         downloadAll(foreignLibs);
     }
 
@@ -304,11 +317,13 @@ public class Tasks {
         unJar(workDir, "libs/" + postgresqlJar);
 
         // jUnit stuff
-        unJar(workDir, "libs/junit-jupiter-engine-5.11.0.jar");
-        unJar(workDir, "libs/junit-jupiter-api-5.11.0.jar");
-        unJar(workDir, "libs/junit-jupiter-params-5.11.0.jar");
-        unJar(workDir, "libs/junit-platform-console-1.11.0.jar");
-        unJar(workDir, "libs/junit-platform-console-standalone-1.11.0.jar");
+        final String jupiter = dep("junit-jupiter.version");
+        final String platform = dep("junit-platform.version");
+        unJar(workDir, "libs/junit-jupiter-engine-" + jupiter + ".jar");
+        unJar(workDir, "libs/junit-jupiter-api-" + jupiter + ".jar");
+        unJar(workDir, "libs/junit-jupiter-params-" + jupiter + ".jar");
+        unJar(workDir, "libs/junit-platform-console-" + platform + ".jar");
+        unJar(workDir, "libs/junit-platform-console-standalone-" + platform + ".jar");
 
         unJar(workDir, "libs/" + groovyJar);
         rm(workDir + "/META-INF/MANIFEST.MF");
@@ -625,38 +640,52 @@ public class Tasks {
      */
     private static ForeignDependencies buildForeignDependencies() {
         final ForeignDependencies dep = new ForeignDependencies();
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/c3p0/0.12.0/c3p0-0.12.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/groovy/groovy/" + groovyVer + "/" + groovyJar);
-        dep.add(LIBS, "https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/6.1.0/jakarta.servlet-api-6.1.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/2.25.4/log4j-core-2.25.4.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-api/2.25.4/log4j-api-2.25.4.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/mchange-commons-java/0.4.0/mchange-commons-java-0.4.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/12.4.2.jre8/mssql-jdbc-12.4.2.jre8.jar");
+        final String c3p0 = dep("c3p0.version");
+        final String jakartaServlet = dep("jakarta-servlet-api.version");
+        final String log4j = dep("log4j.version");
+        final String mchange = dep("mchange-commons-java.version");
+        final String mssql = dep("mssql-jdbc.version");
+        final String ojdbc = dep("ojdbc10.version");
+        final String slf4j = dep("slf4j.version");
+        final String sqlite = dep("sqlite-jdbc.version");
+        final String pdfbox = dep("pdfbox.version");
+        final String metadataExtractor = dep("metadata-extractor.version");
+        final String xmpcore = dep("xmpcore.version");
+        final String jupiter = dep("junit-jupiter.version");
+        final String platform = dep("junit-platform.version");
+        final String apiguardian = dep("apiguardian.version");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/c3p0/" + c3p0 + "/c3p0-" + c3p0 + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/groovy/groovy/" + groovyVer + "/groovy-" + groovyVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/" + jakartaServlet + "/jakarta.servlet-api-" + jakartaServlet + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/" + log4j + "/log4j-core-" + log4j + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-api/" + log4j + "/log4j-api-" + log4j + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/mchange-commons-java/" + mchange + "/mchange-commons-java-" + mchange + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/" + mssql + "/mssql-jdbc-" + mssql + ".jar");
         // Oracle has removed these files from their public repository
         //dep.add(LIBS, "https://repo1.maven.org/maven2/mysql/mysql-connector-java/9.2.0/mysql-connector-java-9.2.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/oracle/ojdbc/ojdbc10/19.3.0.0/ojdbc10-19.3.0.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/postgresql/postgresql/" + postgresqlVer + "/" + postgresqlJar);
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/1.7.30/slf4j-simple-1.7.30.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.53.1.0/sqlite-jdbc-3.53.1.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/3.0.5/pdfbox-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/fontbox/3.0.5/fontbox-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox-io/3.0.5/pdfbox-io-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/drewnoakes/metadata-extractor/2.19.0/metadata-extractor-2.19.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/adobe/xmp/xmpcore/6.1.11/xmpcore-6.1.11.jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/oracle/ojdbc/ojdbc10/" + ojdbc + "/ojdbc10-" + ojdbc + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/postgresql/postgresql/" + postgresqlVer + "/postgresql-" + postgresqlVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/" + slf4j + "/slf4j-api-" + slf4j + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/" + slf4j + "/slf4j-simple-" + slf4j + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/" + sqlite + "/sqlite-jdbc-" + sqlite + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/" + pdfbox + "/pdfbox-" + pdfbox + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/fontbox/" + pdfbox + "/fontbox-" + pdfbox + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox-io/" + pdfbox + "/pdfbox-io-" + pdfbox + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/drewnoakes/metadata-extractor/" + metadataExtractor + "/metadata-extractor-" + metadataExtractor + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/adobe/xmp/xmpcore/" + xmpcore + "/xmpcore-" + xmpcore + ".jar");
         // ag-grid appears to no longer be available through a CDN.  Therefore, I am simply including it with the Kiss distribution
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/ag-grid-community.noStyle.min.js");
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/styles/ag-grid.min.css");
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/styles/ag-theme-balham.min.css");
 
         // jUnit
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter/5.11.0/junit-jupiter-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/5.11.0/junit-jupiter-params-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/5.11.0/junit-jupiter-api-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-engine/5.11.0/junit-jupiter-engine-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console/1.11.0/junit-platform-console-1.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.0/junit-platform-console-standalone-1.11.0.jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter/" + jupiter + "/junit-jupiter-" + jupiter + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/" + jupiter + "/junit-jupiter-params-" + jupiter + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/" + jupiter + "/junit-jupiter-api-" + jupiter + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-engine/" + jupiter + "/junit-jupiter-engine-" + jupiter + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apiguardian/apiguardian-api/" + apiguardian + "/apiguardian-api-" + apiguardian + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console/" + platform + "/junit-platform-console-" + platform + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/" + platform + "/junit-platform-console-standalone-" + platform + ".jar");
         return dep;
     }
 
@@ -670,6 +699,236 @@ public class Tasks {
         final LocalDependencies dep = new LocalDependencies();
         dep.add(LIBS, "abcl.jar");
         return dep;
+    }
+
+    /**
+     * Load {@code dependencies.properties} (the single source of truth for all
+     * shared dependency versions) from the project root.  {@code bld} always
+     * runs with the project root as the working directory, so a relative path
+     * is correct.  A missing or unreadable file is fatal -- there is no sane
+     * default version to fall back to.
+     *
+     * @return the populated {@link java.util.Properties}
+     */
+    private static java.util.Properties loadDeps() {
+        final java.util.Properties props = new java.util.Properties();
+        final java.nio.file.Path path = java.nio.file.Paths.get("dependencies.properties");
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(path)) {
+            props.load(in);
+        } catch (java.io.IOException e) {
+            throw new RuntimeException("Unable to read " + path.toAbsolutePath()
+                    + " -- bld must be run from the project root.  Cause: " + e.getMessage(), e);
+        }
+        return props;
+    }
+
+    /**
+     * Look up a required dependency version from {@link #DEPS}.  A missing key
+     * is a programming/configuration error (a typo here or a deleted line in
+     * {@code dependencies.properties}) and fails loudly rather than silently
+     * producing a {@code null}-versioned download URL.
+     *
+     * @param key the property key, e.g. {@code "groovy.version"}
+     * @return the trimmed version string
+     */
+    private static String dep(String key) {
+        final String value = DEPS.getProperty(key);
+        if (value == null)
+            throw new RuntimeException("dependencies.properties is missing required key: " + key);
+        return value.trim();
+    }
+
+    /**
+     * Read a text file relative to the project root, returning {@code null}
+     * (rather than throwing) if it cannot be read.  Used by {@link #checkDeps()}
+     * so a single unreadable file degrades to one reported problem instead of
+     * aborting the whole consistency check.
+     *
+     * @param path project-root-relative path
+     * @return the file contents as UTF-8 text, or {@code null} on any I/O error
+     */
+    private static String readTextOrNull(String path) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Verify that every build tool in the repository agrees on the dependency
+     * versions declared in {@code dependencies.properties}.  This is the safety
+     * net for the places that cannot read that file at the right moment:
+     * <ul>
+     *   <li>Maven's {@code <properties>} block -- Maven resolves
+     *       {@code <dependency><version>} during model building, before any
+     *       plugin could inject an externally-loaded value, so the values are
+     *       mirrored there by hand and this check enforces equality;</li>
+     *   <li>the bootstrap jar filenames hard-coded in {@code bld},
+     *       {@code bld.cmd}, {@code build.xml}, and {@code pom.xml} -- these run
+     *       {@code javac} before any Java executes, so they cannot read the
+     *       file;</li>
+     *   <li>{@code build.gradle}, which must contain the loader that reads the
+     *       file at configuration time.</li>
+     * </ul>
+     * Stale jars already present in {@code libs/} are reported as warnings only
+     * (downloads are gitignored and are refreshed by {@code realclean libs}).
+     * <br><br>
+     * Any HARD inconsistency prints a report and exits the JVM with status 1.
+     * {@code System.exit} is used deliberately: {@link BuildUtils#build} maps a
+     * thrown exception to process exit code 0, which would let CI and the
+     * pre-build gate pass on a real mismatch.  This task is invoked
+     * automatically as the first step of {@link #libs()} (and therefore every
+     * build path), in CI, and on demand via {@code ./bld check-deps}.
+     */
+    public static void checkDeps() {
+        final java.util.List<String> errors = new java.util.ArrayList<>();
+        final java.util.List<String> warnings = new java.util.ArrayList<>();
+
+        // (1) Every key the rest of this method relies on must exist.
+        final String[] requiredKeys = {
+                "c3p0.version", "groovy.version", "jakarta-servlet-api.version",
+                "log4j.version", "mchange-commons-java.version", "mssql-jdbc.version",
+                "postgresql.version", "slf4j.version", "sqlite-jdbc.version",
+                "jquery.version", "pdfbox.version", "metadata-extractor.version",
+                "xmpcore.version", "ojdbc10.version", "mysql-connector.version",
+                "junit-jupiter.version", "junit-platform.version", "apiguardian.version",
+                "abcl.version", "commons-compress.version", "commons-io.version",
+                "commons-lang3.version", "tomcat.version", "ag-grid.version"
+        };
+        for (String key : requiredKeys) {
+            if (DEPS.getProperty(key) == null)
+                errors.add("dependencies.properties is missing required key: " + key);
+        }
+
+        // (2) pom.xml <properties> must mirror dependencies.properties exactly.
+        //     (Maven cannot read the file for <dependency> versions; see Javadoc.)
+        final String[] pomKeys = {
+                "c3p0.version", "groovy.version", "jakarta-servlet-api.version",
+                "log4j.version", "mchange-commons-java.version", "mssql-jdbc.version",
+                "postgresql.version", "slf4j.version", "sqlite-jdbc.version",
+                "jquery.version", "pdfbox.version", "metadata-extractor.version",
+                "ojdbc10.version", "mysql-connector.version", "junit-jupiter.version",
+                "junit-platform.version", "apiguardian.version", "abcl.version",
+                "commons-compress.version", "commons-io.version", "commons-lang3.version"
+        };
+        final String pom = readTextOrNull("pom.xml");
+        if (pom == null) {
+            errors.add("cannot read pom.xml to verify <properties> versions");
+        } else {
+            for (String key : pomKeys) {
+                final String want = DEPS.getProperty(key);
+                if (want == null)
+                    continue;
+                final java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("<" + java.util.regex.Pattern.quote(key) + ">\\s*([^<]*?)\\s*</"
+                                + java.util.regex.Pattern.quote(key) + ">")
+                        .matcher(pom);
+                if (!m.find())
+                    errors.add("pom.xml is missing the <properties> entry <" + key + "> (expected " + want + ")");
+                else if (!m.group(1).equals(want))
+                    errors.add("pom.xml <" + key + "> = " + m.group(1)
+                            + " but dependencies.properties says " + want);
+            }
+        }
+
+        // (3) Bootstrap jar filenames are hard-coded (javac runs before any Java);
+        //     every script that names them must embed the version from the file.
+        final String[][] bootstrap = {
+                {"commons-compress", DEPS.getProperty("commons-compress.version")},
+                {"commons-io", DEPS.getProperty("commons-io.version")},
+                {"commons-lang3", DEPS.getProperty("commons-lang3.version")}
+        };
+        final String[] bootstrapFiles = {"bld", "bld.cmd", "build.xml", "pom.xml"};
+        for (String fname : bootstrapFiles) {
+            final String body = readTextOrNull(fname);
+            if (body == null) {
+                warnings.add("cannot read " + fname + " to verify bootstrap jar versions");
+                continue;
+            }
+            for (String[] art : bootstrap) {
+                if (art[1] == null)
+                    continue;
+                final String expected = art[0] + "-" + art[1] + ".jar";
+                if (!body.contains(expected))
+                    errors.add(fname + " does not reference the expected bootstrap jar "
+                            + expected + " (dependencies.properties version drift?)");
+            }
+        }
+
+        // (4) build.gradle must load the file (otherwise its versions would drift).
+        final String gradle = readTextOrNull("build.gradle");
+        if (gradle == null)
+            errors.add("cannot read build.gradle");
+        else if (!gradle.contains("dependencies.properties"))
+            errors.add("build.gradle does not load dependencies.properties (versions would drift)");
+
+        // (5) Stale jars already downloaded into libs/ -- WARN only.
+        final java.util.Map<String, String> expectedLib = new java.util.LinkedHashMap<>();
+        expectedLib.put("c3p0", DEPS.getProperty("c3p0.version"));
+        expectedLib.put("groovy", DEPS.getProperty("groovy.version"));
+        expectedLib.put("jakarta.servlet-api", DEPS.getProperty("jakarta-servlet-api.version"));
+        expectedLib.put("log4j-core", DEPS.getProperty("log4j.version"));
+        expectedLib.put("log4j-api", DEPS.getProperty("log4j.version"));
+        expectedLib.put("mchange-commons-java", DEPS.getProperty("mchange-commons-java.version"));
+        expectedLib.put("mssql-jdbc", DEPS.getProperty("mssql-jdbc.version"));
+        expectedLib.put("ojdbc10", DEPS.getProperty("ojdbc10.version"));
+        expectedLib.put("postgresql", DEPS.getProperty("postgresql.version"));
+        expectedLib.put("slf4j-api", DEPS.getProperty("slf4j.version"));
+        expectedLib.put("slf4j-simple", DEPS.getProperty("slf4j.version"));
+        expectedLib.put("sqlite-jdbc", DEPS.getProperty("sqlite-jdbc.version"));
+        expectedLib.put("pdfbox", DEPS.getProperty("pdfbox.version"));
+        expectedLib.put("fontbox", DEPS.getProperty("pdfbox.version"));
+        expectedLib.put("pdfbox-io", DEPS.getProperty("pdfbox.version"));
+        expectedLib.put("metadata-extractor", DEPS.getProperty("metadata-extractor.version"));
+        expectedLib.put("xmpcore", DEPS.getProperty("xmpcore.version"));
+        expectedLib.put("junit-jupiter", DEPS.getProperty("junit-jupiter.version"));
+        expectedLib.put("junit-jupiter-api", DEPS.getProperty("junit-jupiter.version"));
+        expectedLib.put("junit-jupiter-engine", DEPS.getProperty("junit-jupiter.version"));
+        expectedLib.put("junit-jupiter-params", DEPS.getProperty("junit-jupiter.version"));
+        expectedLib.put("apiguardian-api", DEPS.getProperty("apiguardian.version"));
+        expectedLib.put("junit-platform-console", DEPS.getProperty("junit-platform.version"));
+        expectedLib.put("junit-platform-console-standalone", DEPS.getProperty("junit-platform.version"));
+        expectedLib.put("commons-compress", DEPS.getProperty("commons-compress.version"));
+        expectedLib.put("commons-io", DEPS.getProperty("commons-io.version"));
+        expectedLib.put("commons-lang3", DEPS.getProperty("commons-lang3.version"));
+        final java.io.File[] jars = new java.io.File(LIBS).listFiles();
+        if (jars != null) {
+            for (java.util.Map.Entry<String, String> e : expectedLib.entrySet()) {
+                if (e.getValue() == null)
+                    continue;
+                // The trailing "-<digit>" boundary distinguishes e.g. pdfbox from
+                // pdfbox-io and junit-jupiter from junit-jupiter-api.
+                final java.util.regex.Pattern pat = java.util.regex.Pattern
+                        .compile("^" + java.util.regex.Pattern.quote(e.getKey()) + "-([0-9][^\\\\/]*)\\.jar$");
+                for (java.io.File f : jars) {
+                    if (!f.isFile())
+                        continue;
+                    final java.util.regex.Matcher m = pat.matcher(f.getName());
+                    if (m.matches() && !m.group(1).equals(e.getValue()))
+                        warnings.add("libs/" + f.getName() + " is stale; dependencies.properties expects "
+                                + e.getKey() + "-" + e.getValue() + ".jar  (run: ./bld realclean libs)");
+                }
+            }
+        }
+
+        // Report.
+        for (String w : warnings)
+            println("WARNING: " + w);
+        if (errors.isEmpty()) {
+            println("dependency versions consistent across Maven, Gradle, and bld");
+            return;
+        }
+        println("");
+        println("DEPENDENCY VERSION CHECK FAILED:");
+        for (String er : errors)
+            println("  - " + er);
+        println("");
+        println("Fix: edit dependencies.properties (the single source of truth), then mirror");
+        println("those values into pom.xml's <properties> block.  See the header of");
+        println("dependencies.properties for the full upgrade process.");
+        System.exit(1);
     }
 
 }

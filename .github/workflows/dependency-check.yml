@@ -1,0 +1,31 @@
+name: Dependency Version Check
+
+# Fails the build whenever Maven (pom.xml), Gradle (build.gradle), and the native
+# bld build drift from dependencies.properties (the single source of truth).
+# This is the CI half of the same 'check-deps' task that also runs before every
+# local build.  It is consistency-check-only: it downloads no dependencies and
+# builds no artifacts -- the bootstrap jars it needs (commons-compress / -io /
+# -lang3) are committed under libs/, so the job needs no network access.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-deps:
+    name: Verify dependency versions are consistent
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run dependency consistency check
+        run: |
+          chmod +x bld
+          ./bld check-deps
