@@ -1,11 +1,26 @@
 /* -*- mode: groovy ; coding: utf-8 -*-
     KISS is not meant to be built with gradle.  It is intended that the KISS bld program be used.
     This is merely a sample starting point should gradle be desired.
+
+    DEPENDENCY VERSIONS: All shared dependency versions are defined in
+    dependencies.properties at the project root. This file loads them via
+    the depProps map below. Keep versions in sync — the
+    scripts/check-dependency-sync.sh script verifies consistency.
  */
 
 plugins {
     id 'java'
     id 'idea'
+}
+
+// Load dependency versions from the unified properties file
+def depProps = new Properties()
+file("${rootDir}/dependencies.properties").withInputStream { depProps.load(it) }
+ext.depVersion = { String key ->
+    def v = depProps.getProperty(key)
+    if (v == null)
+        throw new GradleException("Missing dependency version key '${key}' in dependencies.properties")
+    return v.trim()
 }
 
 group = 'org.kissweb'
@@ -17,31 +32,33 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.mchange:c3p0:0.11.2'
-    implementation 'org.apache.groovy:groovy:4.0.28'
-    implementation 'jakarta.servlet:jakarta.servlet-api:6.1.0'
-    implementation 'org.apache.logging.log4j:log4j-core:2.25.3'
-    implementation 'org.apache.logging.log4j:log4j-api:2.25.3'
-    implementation 'com.mchange:mchange-commons-java:0.3.2'
-    implementation 'com.microsoft.sqlserver:mssql-jdbc:12.4.2.jre8'
+    implementation "com.mchange:c3p0:${depVersion('com.mchange.c3p0.version')}"
+    implementation "org.apache.groovy:groovy:${depVersion('org.apache.groovy.groovy.version')}"
+    implementation "jakarta.servlet:jakarta.servlet-api:${depVersion('jakarta.servlet.jakarta.servlet-api.version')}"
+    implementation "org.apache.logging.log4j:log4j-core:${depVersion('org.apache.logging.log4j.log4j-core.version')}"
+    implementation "org.apache.logging.log4j:log4j-api:${depVersion('org.apache.logging.log4j.log4j-api.version')}"
+    implementation "com.mchange:mchange-commons-java:${depVersion('com.mchange.mchange-commons-java.version')}"
+    implementation "com.microsoft.sqlserver:mssql-jdbc:${depVersion('com.microsoft.sqlserver.mssql-jdbc.version')}"
     // mysql-connector-java is not included because it must be manually downloaded
-    implementation 'org.postgresql:postgresql:42.7.11'
-    implementation 'org.slf4j:slf4j-api:1.7.30'
-    implementation 'org.slf4j:slf4j-simple:1.7.30'
-    implementation 'org.xerial:sqlite-jdbc:3.53.1.0'
-    implementation 'org.webjars.bower:jquery:3.6.3'
-    implementation 'cljsjs:ag-grid-community:34.0.1'
-    implementation 'org.apache.pdfbox:pdfbox:3.0.5'
-    implementation 'org.apache.pdfbox:fontbox:3.0.5'
-    implementation 'org.apache.pdfbox:pdfbox-io:3.0.5'
-    implementation 'com.oracle.ojdbc:ojdbc10:19.3.0.0'
+    implementation "org.postgresql:postgresql:${depVersion('org.postgresql.postgresql.version')}"
+    implementation "org.slf4j:slf4j-api:${depVersion('org.slf4j.slf4j-api.version')}"
+    implementation "org.slf4j:slf4j-simple:${depVersion('org.slf4j.slf4j-simple.version')}"
+    implementation "org.xerial:sqlite-jdbc:${depVersion('org.xerial.sqlite-jdbc.version')}"
+    implementation "org.webjars.bower:jquery:${depVersion('org.webjars.bower.jquery.version')}"
+    implementation "cljsjs:ag-grid-community:${depVersion('cljsjs.ag-grid-community.version')}"
+    implementation "org.apache.pdfbox:pdfbox:${depVersion('org.apache.pdfbox.pdfbox.version')}"
+    implementation "org.apache.pdfbox:fontbox:${depVersion('org.apache.pdfbox.fontbox.version')}"
+    implementation "org.apache.pdfbox:pdfbox-io:${depVersion('org.apache.pdfbox.pdfbox-io.version')}"
+    implementation "com.drewnoakes:metadata-extractor:${depVersion('com.drewnoakes.metadata-extractor.version')}"
+    implementation "com.adobe.xmp:xmpcore:${depVersion('com.adobe.xmp.xmpcore.version')}"
+    implementation "com.oracle.ojdbc:ojdbc10:${depVersion('com.oracle.ojdbc.ojdbc10.version')}"
 
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.11.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.11.0'
-    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.11.0'
-    testImplementation 'org.junit.platform:junit-platform-console:1.11.0'
-    testImplementation 'org.junit.platform:junit-platform-console-standalone:1.11.0'
-    testImplementation 'org.apiguardian:apiguardian-api:1.1.2'
+    testImplementation "org.junit.jupiter:junit-jupiter-api:${depVersion('org.junit.jupiter.junit-jupiter-api.version')}"
+    testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:${depVersion('org.junit.jupiter.junit-jupiter-engine.version')}"
+    testImplementation "org.junit.jupiter:junit-jupiter-params:${depVersion('org.junit.jupiter.junit-jupiter-params.version')}"
+    testImplementation "org.junit.platform:junit-platform-console:${depVersion('org.junit.platform.junit-platform-console.version')}"
+    testImplementation "org.junit.platform:junit-platform-console-standalone:${depVersion('org.junit.platform.junit-platform-console-standalone.version')}"
+    testImplementation "org.apiguardian:apiguardian-api:${depVersion('org.apiguardian.apiguardian-api.version')}"
 }
 
 sourceSets {

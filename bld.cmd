@@ -1,6 +1,12 @@
 @echo off
 setlocal
 
+rem Read bootstrap JAR versions from dependencies.properties
+for /f "tokens=1,* delims==" %%a in ('findstr /b "org.apache.commons.commons-compress.version=" dependencies.properties') do set CC_VER=%%b
+for /f "tokens=1,* delims==" %%a in ('findstr /b "commons-io.commons-io.version=" dependencies.properties') do set CIO_VER=%%b
+for /f "tokens=1,* delims==" %%a in ('findstr /b "org.apache.commons.commons-lang3.version=" dependencies.properties') do set CL3_VER=%%b
+set BOOTSTRAP_CP=libs\commons-compress-%CC_VER%.jar;libs\commons-io-%CIO_VER%.jar;libs\commons-lang3-%CL3_VER%.jar
+
 set SRC1=src\main\precompiled\Tasks.java
 set CLASS1=work\exploded\WEB-INF\classes\Tasks.class
 set SRC2=src\main\core\org\kissweb\BuildUtils.java
@@ -21,7 +27,7 @@ if "%BUILD%"=="true" (
     if not exist work\exploded\WEB-INF\classes (
         mkdir work\exploded\WEB-INF\classes
     )
-    javac -cp "libs\commons-compress-1.27.1.jar;libs\commons-io-2.16.1.jar;libs\commons-lang3-3.18.0.jar" %SRC1% %SRC2% -d work\exploded\WEB-INF\classes
+    javac -cp "%BOOTSTRAP_CP%" %SRC1% %SRC2% -d work\exploded\WEB-INF\classes
 )
 
-java -cp "work\exploded\WEB-INF\classes;libs\commons-compress-1.27.1.jar;libs\commons-io-2.16.1.jar;libs\commons-lang3-3.18.0.jar" -Dsun.security.pkcs11.enable-solaris=false Tasks %*
+java -cp "work\exploded\WEB-INF\classes;%BOOTSTRAP_CP%" -Dsun.security.pkcs11.enable-solaris=false Tasks %*

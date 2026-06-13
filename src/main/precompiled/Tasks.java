@@ -24,6 +24,10 @@
 
 import org.kissweb.BuildUtils;
 
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.Properties;
+
 import static org.kissweb.BuildUtils.*;
 
 /**
@@ -34,13 +38,48 @@ import static org.kissweb.BuildUtils.*;
  * as abc-def.
  * <br><br>
  * Each task must be declared as a public static method with no parameters.
+ * <br><br>
+ * All dependency versions are loaded from {@code dependencies.properties}
+ * in the project root — that file is the single source of truth shared by
+ * bld, Maven (pom.xml), and Gradle (build.gradle).
  */
 public class Tasks {
 
-    // Things that change semi-often
-    final static String groovyVer = "4.0.28";
-    final static String postgresqlVer = "42.7.11";
-    final static String tomcatVer = "11.0.12";
+    // ---- Dependency version loading from dependencies.properties ----
+    // This must be initialized before any field that calls v().
+
+    private static final Properties depVersions = loadDependencyVersions();
+
+    private static Properties loadDependencyVersions() {
+        Properties props = new Properties();
+        try (FileInputStream fis = new FileInputStream("dependencies.properties")) {
+            props.load(fis);
+        } catch (IOException e) {
+            throw new RuntimeException(
+                "Failed to load dependencies.properties — " +
+                "this file is required at the project root. " +
+                "Cause: " + e.getMessage(), e);
+        }
+        return props;
+    }
+
+    /**
+     * Look up a dependency version from dependencies.properties.
+     * Throws a clear error if the key is missing.
+     */
+    private static String v(String key) {
+        String val = depVersions.getProperty(key);
+        if (val == null)
+            throw new RuntimeException(
+                "Missing required dependency version key '" + key +
+                "' in dependencies.properties");
+        return val.trim();
+    }
+
+    // Things that change semi-often — versions from dependencies.properties
+    final static String groovyVer = v("org.apache.groovy.groovy.version");
+    final static String postgresqlVer = v("org.postgresql.postgresql.version");
+    final static String tomcatVer = v("org.apache.tomcat.version");
     final static String LIBS = "libs";  // compile time location
     final static ForeignDependencies foreignLibs = buildForeignDependencies();
     final static LocalDependencies localLibs = buildLocalDependencies();
@@ -304,11 +343,11 @@ public class Tasks {
         unJar(workDir, "libs/" + postgresqlJar);
 
         // jUnit stuff
-        unJar(workDir, "libs/junit-jupiter-engine-5.11.0.jar");
-        unJar(workDir, "libs/junit-jupiter-api-5.11.0.jar");
-        unJar(workDir, "libs/junit-jupiter-params-5.11.0.jar");
-        unJar(workDir, "libs/junit-platform-console-1.11.0.jar");
-        unJar(workDir, "libs/junit-platform-console-standalone-1.11.0.jar");
+        unJar(workDir, "libs/junit-jupiter-engine-" + v("org.junit.jupiter.junit-jupiter-engine.version") + ".jar");
+        unJar(workDir, "libs/junit-jupiter-api-" + v("org.junit.jupiter.junit-jupiter-api.version") + ".jar");
+        unJar(workDir, "libs/junit-jupiter-params-" + v("org.junit.jupiter.junit-jupiter-params.version") + ".jar");
+        unJar(workDir, "libs/junit-platform-console-" + v("org.junit.platform.junit-platform-console.version") + ".jar");
+        unJar(workDir, "libs/junit-platform-console-standalone-" + v("org.junit.platform.junit-platform-console-standalone.version") + ".jar");
 
         unJar(workDir, "libs/" + groovyJar);
         rm(workDir + "/META-INF/MANIFEST.MF");
@@ -625,38 +664,61 @@ public class Tasks {
      */
     private static ForeignDependencies buildForeignDependencies() {
         final ForeignDependencies dep = new ForeignDependencies();
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/c3p0/0.12.0/c3p0-0.12.0.jar");
+        final String c3p0Ver = v("com.mchange.c3p0.version");
+        final String servletApiVer = v("jakarta.servlet.jakarta.servlet-api.version");
+        final String log4jCoreVer = v("org.apache.logging.log4j.log4j-core.version");
+        final String log4jApiVer = v("org.apache.logging.log4j.log4j-api.version");
+        final String mchangeVer = v("com.mchange.mchange-commons-java.version");
+        final String mssqlVer = v("com.microsoft.sqlserver.mssql-jdbc.version");
+        final String ojdbcVer = v("com.oracle.ojdbc.ojdbc10.version");
+        final String slf4jApiVer = v("org.slf4j.slf4j-api.version");
+        final String slf4jSimpleVer = v("org.slf4j.slf4j-simple.version");
+        final String sqliteVer = v("org.xerial.sqlite-jdbc.version");
+        final String pdfboxVer = v("org.apache.pdfbox.pdfbox.version");
+        final String fontboxVer = v("org.apache.pdfbox.fontbox.version");
+        final String pdfboxIoVer = v("org.apache.pdfbox.pdfbox-io.version");
+        final String metaExVer = v("com.drewnoakes.metadata-extractor.version");
+        final String xmpVer = v("com.adobe.xmp.xmpcore.version");
+        final String jupiterVer = v("org.junit.jupiter.junit-jupiter.version");
+        final String jupiterParamsVer = v("org.junit.jupiter.junit-jupiter-params.version");
+        final String jupiterApiVer = v("org.junit.jupiter.junit-jupiter-api.version");
+        final String jupiterEngineVer = v("org.junit.jupiter.junit-jupiter-engine.version");
+        final String apiguardVer = v("org.apiguardian.apiguardian-api.version");
+        final String platformConsoleVer = v("org.junit.platform.junit-platform-console.version");
+        final String platformStandaloneVer = v("org.junit.platform.junit-platform-console-standalone.version");
+
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/c3p0/" + c3p0Ver + "/c3p0-" + c3p0Ver + ".jar");
         dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/groovy/groovy/" + groovyVer + "/" + groovyJar);
-        dep.add(LIBS, "https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/6.1.0/jakarta.servlet-api-6.1.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/2.25.4/log4j-core-2.25.4.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-api/2.25.4/log4j-api-2.25.4.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/mchange-commons-java/0.4.0/mchange-commons-java-0.4.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/12.4.2.jre8/mssql-jdbc-12.4.2.jre8.jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/jakarta/servlet/jakarta.servlet-api/" + servletApiVer + "/jakarta.servlet-api-" + servletApiVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/" + log4jCoreVer + "/log4j-core-" + log4jCoreVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-api/" + log4jApiVer + "/log4j-api-" + log4jApiVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/mchange/mchange-commons-java/" + mchangeVer + "/mchange-commons-java-" + mchangeVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/" + mssqlVer + "/mssql-jdbc-" + mssqlVer + ".jar");
         // Oracle has removed these files from their public repository
-        //dep.add(LIBS, "https://repo1.maven.org/maven2/mysql/mysql-connector-java/9.2.0/mysql-connector-java-9.2.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/oracle/ojdbc/ojdbc10/19.3.0.0/ojdbc10-19.3.0.0.jar");
+        //dep.add(LIBS, "https://repo1.maven.org/maven2/mysql/mysql-connector-java/" + v("mysql.mysql-connector-java.version") + "/mysql-connector-java-" + v("mysql.mysql-connector-java.version") + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/oracle/ojdbc/ojdbc10/" + ojdbcVer + "/ojdbc10-" + ojdbcVer + ".jar");
         dep.add(LIBS, "https://repo1.maven.org/maven2/org/postgresql/postgresql/" + postgresqlVer + "/" + postgresqlJar);
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/1.7.30/slf4j-simple-1.7.30.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.53.1.0/sqlite-jdbc-3.53.1.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/3.0.5/pdfbox-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/fontbox/3.0.5/fontbox-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox-io/3.0.5/pdfbox-io-3.0.5.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/drewnoakes/metadata-extractor/2.19.0/metadata-extractor-2.19.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/com/adobe/xmp/xmpcore/6.1.11/xmpcore-6.1.11.jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-api/" + slf4jApiVer + "/slf4j-api-" + slf4jApiVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/" + slf4jSimpleVer + "/slf4j-simple-" + slf4jSimpleVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/" + sqliteVer + "/sqlite-jdbc-" + sqliteVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/" + pdfboxVer + "/pdfbox-" + pdfboxVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/fontbox/" + fontboxVer + "/fontbox-" + fontboxVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox-io/" + pdfboxIoVer + "/pdfbox-io-" + pdfboxIoVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/drewnoakes/metadata-extractor/" + metaExVer + "/metadata-extractor-" + metaExVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/com/adobe/xmp/xmpcore/" + xmpVer + "/xmpcore-" + xmpVer + ".jar");
         // ag-grid appears to no longer be available through a CDN.  Therefore, I am simply including it with the Kiss distribution
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/ag-grid-community.noStyle.min.js");
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/styles/ag-grid.min.css");
         //dep.add("src/main/frontend/lib", "https://cdnjs.cloudflare.com/ajax/libs/ag-grid/25.1.0/styles/ag-theme-balham.min.css");
 
         // jUnit
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter/5.11.0/junit-jupiter-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/5.11.0/junit-jupiter-params-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/5.11.0/junit-jupiter-api-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-engine/5.11.0/junit-jupiter-engine-5.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console/1.11.0/junit-platform-console-1.11.0.jar");
-        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.0/junit-platform-console-standalone-1.11.0.jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter/" + jupiterVer + "/junit-jupiter-" + jupiterVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-params/" + jupiterParamsVer + "/junit-jupiter-params-" + jupiterParamsVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/" + jupiterApiVer + "/junit-jupiter-api-" + jupiterApiVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-engine/" + jupiterEngineVer + "/junit-jupiter-engine-" + jupiterEngineVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/apiguardian/apiguardian-api/" + apiguardVer + "/apiguardian-api-" + apiguardVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console/" + platformConsoleVer + "/junit-platform-console-" + platformConsoleVer + ".jar");
+        dep.add(LIBS, "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/" + platformStandaloneVer + "/junit-platform-console-standalone-" + platformStandaloneVer + ".jar");
         return dep;
     }
 

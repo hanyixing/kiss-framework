@@ -143,6 +143,51 @@ class ServiceName {
 }
 ```
 
+## Dependency Version Management
+
+All shared dependency versions are defined in a single file: **`dependencies.properties`** at the project root. This file is the **single source of truth** for all build systems (bld, Maven, Gradle, Ant, and the bld/bld.cmd shell scripts).
+
+### How It Works
+
+| Build System | How Versions Are Loaded |
+|---|---|
+| **bld** (Tasks.java) | `loadDependencyVersions()` reads `dependencies.properties` via `java.util.Properties`; `v("key")` returns the version |
+| **Maven** (pom.xml) | `<properties>` section mirrors the values; `${property.name}` references used throughout |
+| **Gradle** (build.gradle) | Loads `dependencies.properties` via `java.util.Properties`; `depVersion('key')` used for all versions |
+| **Ant** (build.xml) | `<property file="dependencies.properties"/>` loads all keys; `${key}` used for bootstrap JAR paths |
+| **bld / bld.cmd** | `grep` (Unix) or `findstr` (Windows) extracts bootstrap JAR versions from the properties file |
+
+### Upgrading a Dependency
+
+1. **Edit `dependencies.properties`** — change the version for the desired dependency
+2. **Edit `pom.xml`** — update the matching `<property>` value (the `<properties>` section must match)
+3. **Verify** — run `scripts/check-dependency-sync.sh` to confirm all files are consistent
+4. **Test** — run `./bld clean && ./bld build` to ensure everything compiles and downloads correctly
+
+`build.gradle`, `build.xml`, `bld`, and `bld.cmd` read from `dependencies.properties` automatically, so no changes are needed in those files.
+
+### Sync Verification
+
+The script `scripts/check-dependency-sync.sh` validates that all build files reference the same versions as `dependencies.properties`. It checks:
+- pom.xml `<properties>` values match dependencies.properties
+- Tasks.java Maven Central URLs use correct versions
+- build.xml uses property references (no hardcoded bootstrap JAR versions)
+- bld and bld.cmd read from dependencies.properties
+- build.gradle loads from dependencies.properties (no hardcoded versions)
+
+A GitHub Actions workflow (`.github/workflows/dependency-sync-check.yml`) runs this check automatically on every push or pull request that touches build configuration files.
+
+### Key Properties File Format
+
+```properties
+# Format: groupId.artifactId.version=<version-string>
+com.mchange.c3p0.version=0.12.0
+org.apache.groovy.groovy.version=4.0.28
+org.apache.logging.log4j.log4j-core.version=2.25.4
+org.postgresql.postgresql.version=42.7.11
+# ... see dependencies.properties for the full list
+```
+
 ## Development Commands
 
 - `./bld develop` - Start both frontend and backend development servers
@@ -234,9 +279,9 @@ All compiled classes go to `work/exploded/WEB-INF/classes/`
 ## Key Libraries
 
 ### Backend Dependencies
-- Groovy 4.0.26 - Dynamic language support
-- C3P0 0.11.2 - Database connection pooling
-- Log4j 2.25.3 - Logging framework (log4j 2.x API)
+- Groovy 4.0.28 - Dynamic language support
+- C3P0 0.12.0 - Database connection pooling
+- Log4j 2.25.4 - Logging framework (log4j 2.x API)
 - PDFBox 3.0.5 - PDF generation
 - Database drivers for PostgreSQL, MySQL, SQLite, MS SQL, Oracle
 

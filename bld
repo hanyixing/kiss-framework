@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
+
+# Read bootstrap JAR versions from dependencies.properties
+CC_VER=$(grep '^org.apache.commons.commons-compress.version=' dependencies.properties | cut -d= -f2 | tr -d '\r')
+CIO_VER=$(grep '^commons-io.commons-io.version=' dependencies.properties | cut -d= -f2 | tr -d '\r')
+CL3_VER=$(grep '^org.apache.commons.commons-lang3.version=' dependencies.properties | cut -d= -f2 | tr -d '\r')
+BOOTSTRAP_CP="libs/commons-compress-${CC_VER}.jar:libs/commons-io-${CIO_VER}.jar:libs/commons-lang3-${CL3_VER}.jar"
+
 if [ src/main/precompiled/Tasks.java -nt work/exploded/WEB-INF/classes/Tasks.class ] || [ src/main/core/org/kissweb/BuildUtils.java -nt work/exploded/WEB-INF/classes/org/kissweb/BuildUtils.class ]; then
   echo building the builder
   mkdir -p work/exploded/WEB-INF/classes
-	javac -cp "libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar" src/main/precompiled/Tasks.java src/main/core/org/kissweb/BuildUtils.java -d work/exploded/WEB-INF/classes
+	javac -cp "${BOOTSTRAP_CP}" src/main/precompiled/Tasks.java src/main/core/org/kissweb/BuildUtils.java -d work/exploded/WEB-INF/classes
 fi
-java -cp "work/exploded/WEB-INF/classes:libs/commons-compress-1.27.1.jar:libs/commons-io-2.16.1.jar:libs/commons-lang3-3.18.0.jar" -Dsun.security.pkcs11.enable-solaris=false Tasks "$@"
+java -cp "work/exploded/WEB-INF/classes:${BOOTSTRAP_CP}" -Dsun.security.pkcs11.enable-solaris=false Tasks "$@"

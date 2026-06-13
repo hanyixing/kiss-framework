@@ -1,0 +1,56 @@
+# =============================================================================
+# Dependency Version Sync Check
+# =============================================================================
+# Runs the dependency sync check script whenever build configuration files
+# are changed, ensuring all build systems stay in sync.
+# =============================================================================
+
+name: Dependency Version Sync Check
+
+on:
+  push:
+    paths:
+      - 'dependencies.properties'
+      - 'pom.xml'
+      - 'build.gradle'
+      - 'build.xml'
+      - 'src/main/precompiled/Tasks.java'
+      - 'bld'
+      - 'bld.cmd'
+  pull_request:
+    paths:
+      - 'dependencies.properties'
+      - 'pom.xml'
+      - 'build.gradle'
+      - 'build.xml'
+      - 'src/main/precompiled/Tasks.java'
+      - 'bld'
+      - 'bld.cmd'
+
+jobs:
+  check-dependency-sync:
+    runs-on: ubuntu-latest
+    name: Verify Dependency Version Consistency
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run dependency sync check
+        run: |
+          chmod +x scripts/check-dependency-sync.sh
+          scripts/check-dependency-sync.sh
+
+      - name: Summary
+        if: failure()
+        run: |
+          echo "## Dependency Version Mismatch Detected" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "One or more build files have dependency versions that do not match" >> $GITHUB_STEP_SUMMARY
+          echo "\`dependencies.properties\`. Please update the versions to be consistent." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### How to fix" >> $GITHUB_STEP_SUMMARY
+          echo "1. Update the version in \`dependencies.properties\` (single source of truth)" >> $GITHUB_STEP_SUMMARY
+          echo "2. Update the matching \`<properties>\` entry in \`pom.xml\`" >> $GITHUB_STEP_SUMMARY
+          echo "3. \`build.gradle\` reads from \`dependencies.properties\` automatically" >> $GITHUB_STEP_SUMMARY
+          echo "4. Re-run \`scripts/check-dependency-sync.sh\` locally to verify" >> $GITHUB_STEP_SUMMARY
